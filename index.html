@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phiếu Điều Tra Nghiên Cứu - CRP Phổi Huế</title>
+    <!-- KHÔNG CẦN THƯ VIỆN PDF NỮA -->
+    <!-- Thư viện để xuất file Excel (.xlsx) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #005a9e;
+            --secondary-color: #007bff;
+            --light-gray: #f8f9fa;
+            --dark-gray: #343a40;
+            --border-color: #dee2e6;
+        }
+        body {
+            font-family: 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #e9ecef;
+            margin: 0;
+            padding: 20px;
+            font-size: 15px;
+            color: var(--dark-gray);
+        }
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 30px 40px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            border-radius: 8px;
+        }
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 24px; font-weight: 600; color: var(--primary-color); margin: 0; }
+        .header h2 { font-size: 16px; font-weight: 400; color: #6c757d; margin-top: 5px; }
+        .controls, .stats {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        .controls button, .controls label {
+            background-color: var(--secondary-color);
+            color: white;
+            padding: 10px 18px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+        .controls button:hover, .controls label:hover { background-color: #0056b3; }
+        .controls button:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .controls button.coded-export { background-color: #17a2b8; }
+        .controls button.coded-export:hover { background-color: #138496; }
+        .controls input[type="file"] { display: none; }
+        .stats { background-color: var(--light-gray); padding: 12px; border-radius: 5px; font-weight: 500; border: 1px solid var(--border-color); }
+        #researchForm { display: flex; flex-direction: column; gap: 25px; }
+        .form-section { border: 1px solid var(--border-color); border-radius: 6px; padding: 20px; }
+        .form-section legend { font-weight: 600; font-size: 18px; color: var(--primary-color); padding: 0 10px; margin-left: 10px; }
+        .form-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 15px; }
+        .form-row { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+        .form-row .form-group { flex: 1; min-width: 200px; }
+        label, .label-header { font-weight: 500; color: #495057; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 9px 12px; border: 1px solid #ced4da; border-radius: 4px; box-sizing: border-box; transition: border-color 0.2s, box-shadow 0.2s; }
+        input:focus { border-color: var(--secondary-color); box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25); outline: none; }
+        .radio-group, .checkbox-group { display: flex; flex-wrap: wrap; gap: 10px 20px; padding-top: 5px; }
+        .radio-group label, .checkbox-group label { font-weight: normal; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        input[type="radio"], input[type="checkbox"] { margin: 0; width: 1.1em; height: 1.1em; }
+        #Maphieu { font-weight: bold; color: #d9534f; background-color: #f7f7f7; border: none; font-size: 16px; }
+        #saveButton { background-color: #28a745; font-size: 16px; padding: 12px 25px; }
+        #saveButton:hover { background-color: #218838; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="header">
+        <h1>PHIẾU ĐIỀU TRA NGHIÊN CỨU</h1>
+        <h2>Đánh giá nồng độ CRP ở bệnh nhân lao phổi điều trị nội trú tại khoa Lao phổi – Bệnh phổi, Bệnh viện Phổi thành phố Huế năm 2025</h2>
+    </header>
+
+    <div class="controls">
+        <button onclick="handleNewDatabase()">Tạo CSDL Mới</button>
+        <label for="file-upload">Mở CSDL</label>
+        <input type="file" id="file-upload" accept=".json" onchange="handleOpenDatabase(event)">
+        <button onclick="handleBackupDatabase()">Sao Lưu CSDL</button>
+        <button onclick="handleExportToExcel()">Xuất Dữ Liệu (Đọc)</button>
+        <button onclick="handleExportToCodedExcel()" class="coded-export">Xuất Dữ Liệu (Mã Hóa)</button>
+    </div>
+
+    <div class="stats">
+        <span id="stats-display">Vui lòng mở hoặc tạo mới cơ sở dữ liệu.</span>
+    </div>
+
+    <form id="researchForm" onsubmit="event.preventDefault(); handleSaveAndPrint();">
+        <!-- FORM CONTENT REMAINS THE SAME -->
+        <fieldset class="form-section">
+            <legend>Thông tin hành chính</legend>
+            <div class="form-row"><div class="form-group" style="flex-basis: 300px;"><label for="Maphieu">Mã số phiếu</label><input type="text" id="Maphieu" readonly></div><div class="form-group"><label for="Mabenhan">Mã bệnh án</label><input type="text" id="Mabenhan" required></div></div>
+            <div class="form-group"><label for="Hoten">Họ và tên bệnh nhân</label><input type="text" id="Hoten" required></div>
+            <div class="form-row"><div class="form-group"><label for="Tuoi">Tuổi</label><input type="number" id="Tuoi"></div><div class="form-group"><label class="label-header">Giới tính</label><div class="radio-group"><label><input type="radio" name="Gioitinh" value="1" required> Nam</label><label><input type="radio" name="Gioitinh" value="0"> Nữ</label></div></div></div>
+        </fieldset>
+        <fieldset class="form-section">
+            <legend>Chẩn đoán và Triệu chứng</legend>
+            <div class="form-group"><label class="label-header">Chẩn đoán xác định bệnh lao</label><div class="radio-group"><label><input type="radio" name="Chandoan" value="1" required> Lao phổi có bằng chứng vi khuẩn học</label><label><input type="radio" name="Chandoan" value="0"> Lao phổi không có bằng chứng vi khuẩn học</label></div></div>
+            <div class="form-group"><label class="label-header">Triệu chứng lâm sàng</label><div class="checkbox-group"><label><input type="checkbox" id="Trieuchung_5"> Ho khạc đàm > 2 tuần</label><label><input type="checkbox" id="Trieuchung_7"> Chán ăn, sút cân</label><label><input type="checkbox" id="Trieuchung_1"> Ho ra máu</label><label><input type="checkbox" id="Trieuchung_3"> Đau ngực</label><label><input type="checkbox" id="Trieuchung_6"> Sốt</label><label><input type="checkbox" id="Trieuchung_8"> Mệt mỏi, ra mồ hôi trộm</label><label><input type="checkbox" id="Trieuchung_2"> Khó thở</label><label><input type="checkbox" id="Trieuchung_4"> Ran ẩm, nổ ở phổi</label></div></div>
+        </fieldset>
+        <fieldset class="form-section">
+            <legend>Kết quả xét nghiệm</legend>
+            <div class="form-row"><div class="form-group"><label for="CRP">Nồng độ CRP (mg/L)</label><input type="number" step="any" id="CRP" required></div><div class="form-group"><label for="WBC">Số lượng bạch cầu (x10⁹/L)</label><input type="number" step="any" id="WBC" required></div></div>
+            <div class="form-row"><div class="form-group"><label for="NEU">Bạch cầu trung tính (x10⁹/L)</label><input type="number" step="any" id="NEU" required></div><div class="form-group"><label for="LYM">Bạch cầu lympho (x10⁹/L)</label><input type="number" step="any" id="LYM" required></div></div>
+            <div class="form-group"><label class="label-header">Kết quả AFB đàm trực tiếp</label><div class="radio-group"><label><input type="radio" name="AFB" value="0" required> AFB âm</label><label><input type="radio" name="AFB" value="1"> Dương (0-9 VK)</label><label><input type="radio" name="AFB" value="2"> Dương (1+)</label><label><input type="radio" name="AFB" value="3"> Dương (2+)</label><label><input type="radio" name="AFB" value="4"> Dương (3+)</label></div></div>
+            <div class="form-group"><label class="label-header">Kết quả Xpert MTB/RIF</label><div class="radio-group"><label><input type="radio" name="MTB" value="0" required> MTB âm</label><label><input type="radio" name="MTB" value="1"> Dương vết</label><label><input type="radio" name="MTB" value="2"> Dương/RIF âm</label><label><input type="radio" name="MTB" value="3"> Dương/RIF dương</label></div></div>
+        </fieldset>
+        <fieldset class="form-section">
+            <legend>Chẩn đoán hình ảnh (X-quang)</legend>
+            <div class="form-group"><label class="label-header">Hình ảnh tổn thương¹</label><div class="checkbox-group"><label><input type="checkbox" id="XQ_1"> Thâm nhiễm, đông đặc</label><label><input type="checkbox" id="XQ_2"> Hang</label><label><input type="checkbox" id="XQ_3"> Nốt</label><label><input type="checkbox" id="XQ_4"> Nốt dạng kê</label><label><input type="checkbox" id="XQ_5"> Xẹp phổi</label><label><input type="checkbox" id="XQ_6"> Tràn dịch màng phổi</label></div></div>
+            <div class="form-group"><label class="label-header">Đánh giá mức độ tổn thương²</label><div class="radio-group"><label><input type="radio" name="Mucdo" value="1" required> Bệnh thể nặng</label><label><input type="radio" name="Mucdo" value="0"> Bệnh thể nhẹ đến trung bình</label></div></div>
+        </fieldset>
+        <div class="controls"><button type="submit" id="saveButton">Lưu và In/Xuất PDF</button></div>
+        <p style="font-size: 12px; text-align: center; color: #6c757d; margin-top: 10px;">¹ Phân loại theo Quyết định 162/QĐ-BYT ngày 19/01/2024<br>² Đánh giá theo Quyết định 162/QĐ-BYT ngày 19/01/2024</p>
+    </form>
+</div>
+
+<script>
+    const DB_KEY = 'researchDatabase_v8_Hue';
+    let database = [];
+
+    const DECODERS = {
+        Gioitinh: { '0': 'Nữ', '1': 'Nam' },
+        Chandoan: { '0': 'Lao phổi không có bằng chứng vi khuẩn học', '1': 'Lao phổi có bằng chứng vi khuẩn học' },
+        Boolean: { 0: 'Không', 1: 'Có' },
+        AFB: { '0': 'AFB âm', '1': 'Dương (0–9 VK)', '2': 'Dương (1+)', '3': 'Dương (2+)', '4': 'Dương (3+)' },
+        MTB: { '0': 'MTB âm', '1': 'Dương vết', '2': 'Dương/RIF âm', '3': 'Dương/RIF dương' },
+        Mucdo: { '0': 'Bệnh thể nhẹ đến trung bình', '1': 'Bệnh thể nặng' }
+    };
+    
+    window.onload = () => {
+        alert("Chào mừng! Vui lòng 'Mở CSDL' có sẵn hoặc 'Tạo CSDL Mới' để bắt đầu.\n\nLƯU Ý: Hãy nhớ 'Sao Lưu CSDL' trước khi đóng trình duyệt để tránh mất dữ liệu.");
+        loadDatabase();
+        setupUnloadWarning();
+    };
+
+    function setupUnloadWarning() {
+        window.addEventListener('beforeunload', (event) => {
+            if (database.length > 0) {
+                event.preventDefault();
+                event.returnValue = '';
+            }
+        });
+    }
+
+    function loadDatabase() {
+        const storedData = localStorage.getItem(DB_KEY);
+        database = storedData ? JSON.parse(storedData) : [];
+        updateStats();
+        resetForm();
+    }
+    function saveDatabase() {
+        localStorage.setItem(DB_KEY, JSON.stringify(database));
+    }
+    function updateStats() {
+        const todayPrefix = new Date().toLocaleDateString('vi-VN', { day:'2-digit', month:'2-digit' }).replace(/\//g, '-');
+        const totalCount = database.length;
+        const todayCount = database.filter(entry => entry.Maphieu.startsWith(todayPrefix)).length;
+        document.getElementById('stats-display').textContent = `Số phiếu đã nhập: Toàn bộ - ${totalCount} | Hôm nay - ${todayCount}`;
+    }
+
+    function generateUniqueFormId() {
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        let newId;
+        do {
+            const randomNum = String(Math.floor(1000 + Math.random() * 9000));
+            newId = `${day}-${month}-${randomNum}`;
+        } while (database.some(entry => entry.Maphieu === newId));
+        return newId;
+    }
+    function resetForm() {
+        document.getElementById('researchForm').reset();
+        document.getElementById('Maphieu').value = generateUniqueFormId();
+    }
+    function getFormData() {
+        const getRadioValue = name => document.querySelector(`input[name="${name}"]:checked`)?.value || null;
+        return {
+            Maphieu: document.getElementById('Maphieu').value, Mabenhan: document.getElementById('Mabenhan').value,
+            Hoten: document.getElementById('Hoten').value, Gioitinh: getRadioValue('Gioitinh'),
+            Tuoi: document.getElementById('Tuoi').value, Chandoan: getRadioValue('Chandoan'),
+            Trieuchung_1: document.getElementById('Trieuchung_1').checked ? 1 : 0, Trieuchung_2: document.getElementById('Trieuchung_2').checked ? 1 : 0,
+            Trieuchung_3: document.getElementById('Trieuchung_3').checked ? 1 : 0, Trieuchung_4: document.getElementById('Trieuchung_4').checked ? 1 : 0,
+            Trieuchung_5: document.getElementById('Trieuchung_5').checked ? 1 : 0, Trieuchung_6: document.getElementById('Trieuchung_6').checked ? 1 : 0,
+            Trieuchung_7: document.getElementById('Trieuchung_7').checked ? 1 : 0, Trieuchung_8: document.getElementById('Trieuchung_8').checked ? 1 : 0,
+            CRP: document.getElementById('CRP').value, WBC: document.getElementById('WBC').value,
+            NEU: document.getElementById('NEU').value, LYM: document.getElementById('LYM').value,
+            AFB: getRadioValue('AFB'), MTB: getRadioValue('MTB'),
+            XQ_1: document.getElementById('XQ_1').checked ? 1 : 0, XQ_2: document.getElementById('XQ_2').checked ? 1 : 0,
+            XQ_3: document.getElementById('XQ_3').checked ? 1 : 0, XQ_4: document.getElementById('XQ_4').checked ? 1 : 0,
+            XQ_5: document.getElementById('XQ_5').checked ? 1 : 0, XQ_6: document.getElementById('XQ_6').checked ? 1 : 0,
+            Mucdo: getRadioValue('Mucdo'), entryTimestamp: new Date().toISOString(),
+        };
+    }
+    
+    // --- NEW, RELIABLE SAVE AND PRINT/EXPORT FUNCTION ---
+    function handleSaveAndPrint() {
+        const form = document.getElementById('researchForm');
+        if (!form.checkValidity()) {
+            alert('Vui lòng điền đầy đủ tất cả các trường bắt buộc.');
+            form.reportValidity();
+            return;
+        }
+        const name = document.getElementById('Hoten').value;
+        const age = document.getElementById('Tuoi').value;
+        if (database.some(e => e.Hoten === name && e.Tuoi === age)) {
+            if (!confirm('CẢNH BÁO: Đã có bệnh nhân trùng "Họ tên" và "Tuổi". Bạn có chắc chắn muốn lưu không?')) return;
+        }
+        
+        const formData = getFormData();
+        const printableHtml = createPrintableHtml(formData);
+        
+        // Open a new window for printing
+        const printWindow = window.open('', '_blank');
+        printWindow.document.write(printableHtml);
+        printWindow.document.close(); // Important for some browsers
+        
+        // Use a timeout to ensure content is loaded before printing
+        setTimeout(() => {
+            printWindow.focus(); // Focus on the new window
+            printWindow.print(); // Trigger the print dialog
+            
+            // This part runs after the print dialog is closed
+            database.push(formData);
+            saveDatabase();
+            updateStats();
+            alert(`Phiếu ${formData.Maphieu} đã được lưu vào cơ sở dữ liệu.`);
+            resetForm();
+            
+            // Close the temporary window
+            printWindow.close();
+        }, 500); // 500ms delay to be safe
+    }
+
+    // --- OTHER BUTTON HANDLERS (Unchanged) ---
+    function handleNewDatabase() {
+        if (confirm('Bạn có chắc muốn tạo CSDL mới? Dữ liệu chưa sao lưu sẽ bị mất.')) {
+            database = [];
+            saveDatabase();
+            loadDatabase();
+            alert('Đã tạo cơ sở dữ liệu mới.');
+        }
+    }
+    function handleOpenDatabase(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => {
+            try {
+                const data = JSON.parse(e.target.result);
+                if (Array.isArray(data)) {
+                    database = data;
+                    saveDatabase(); loadDatabase();
+                    alert(`Đã tải CSDL thành công với ${database.length} phiếu.`);
+                } else alert('Lỗi: Định dạng file không hợp lệ.');
+            } catch (error) { alert('Lỗi khi đọc file: ' + error.message); }
+        };
+        reader.readAsText(file);
+        event.target.value = null;
+    }
+    function handleBackupDatabase() {
+        if (database.length === 0) { alert('CSDL trống.'); return; }
+        const dataStr = JSON.stringify(database, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_csdl_${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+    function handleExportToExcel() {
+        if (database.length === 0) { alert('CSDL trống.'); return; }
+        const excelData = database.map(entry => ({
+            "Mã số phiếu": entry.Maphieu, "Mã bệnh án": entry.Mabenhan, "Họ và tên": entry.Hoten,
+            "Giới tính": DECODERS.Gioitinh[entry.Gioitinh] || '', "Tuổi": entry.Tuoi,
+            "Chẩn đoán": DECODERS.Chandoan[entry.Chandoan] || '',
+            "TC: Ho ra máu": DECODERS.Boolean[entry.Trieuchung_1], "TC: Khó thở": DECODERS.Boolean[entry.Trieuchung_2],
+            "TC: Đau ngực": DECODERS.Boolean[entry.Trieuchung_3], "TC: Ran ẩm, nổ": DECODERS.Boolean[entry.Trieuchung_4],
+            "TC: Ho khạc đàm > 2 tuần": DECODERS.Boolean[entry.Trieuchung_5], "TC: Sốt": DECODERS.Boolean[entry.Trieuchung_6],
+            "TC: Chán ăn, sút cân": DECODERS.Boolean[entry.Trieuchung_7], "TC: Mệt mỏi, ra mồ hôi trộm": DECODERS.Boolean[entry.Trieuchung_8],
+            "CRP (mg/L)": entry.CRP, "WBC (x10⁹/L)": entry.WBC, "NEU (x10⁹/L)": entry.NEU, "LYM (x10⁹/L)": entry.LYM,
+            "Kết quả AFB": DECODERS.AFB[entry.AFB] || '', "Kết quả Xpert MTB/RIF": DECODERS.MTB[entry.MTB] || '',
+            "XQ: Thâm nhiễm": DECODERS.Boolean[entry.XQ_1], "XQ: Hang": DECODERS.Boolean[entry.XQ_2],
+            "XQ: Nốt": DECODERS.Boolean[entry.XQ_3], "XQ: Nốt dạng kê": DECODERS.Boolean[entry.XQ_4],
+            "XQ: Xẹp phổi": DECODERS.Boolean[entry.XQ_5], "XQ: Tràn dịch": DECODERS.Boolean[entry.XQ_6],
+            "Mức độ nặng": DECODERS.Mucdo[entry.Mucdo] || '', "Ngày nhập": new Date(entry.entryTimestamp).toLocaleString('vi-VN')
+        }));
+        const ws = XLSX.utils.json_to_sheet(excelData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "DuLieuNghienCuu_Readable");
+        XLSX.writeFile(wb, "DuLieuNghienCuu_Readable.xlsx");
+    }
+    function handleExportToCodedExcel() {
+        if (database.length === 0) { alert('Cơ sở dữ liệu trống.'); return; }
+        const codedData = database.map(entry => ({
+            Maphieu: entry.Maphieu, Mabenhan: entry.Mabenhan, Hoten: entry.Hoten, Gioitinh: entry.Gioitinh, Tuoi: entry.Tuoi,
+            Chandoan: entry.Chandoan, Trieuchung_1: entry.Trieuchung_1, Trieuchung_2: entry.Trieuchung_2, Trieuchung_3: entry.Trieuchung_3,
+            Trieuchung_4: entry.Trieuchung_4, Trieuchung_5: entry.Trieuchung_5, Trieuchung_6: entry.Trieuchung_6,
+            Trieuchung_7: entry.Trieuchung_7, Trieuchung_8: entry.Trieuchung_8, CRP: entry.CRP, WBC: entry.WBC, NEU: entry.NEU, LYM: entry.LYM,
+            AFB: entry.AFB, MTB: entry.MTB, XQ_1: entry.XQ_1, XQ_2: entry.XQ_2, XQ_3: entry.XQ_3, XQ_4: entry.XQ_4, XQ_5: entry.XQ_5,
+            XQ_6: entry.XQ_6, Mucdo: entry.Mucdo
+        }));
+        const worksheet = XLSX.utils.json_to_sheet(codedData);
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Data_Coded");
+        XLSX.writeFile(workbook, "DuLieuNghienCuu_MaHoa.xlsx");
+        alert('Đã bắt đầu tải file Excel đã mã hóa.');
+    }
+
+    // --- PDF/PRINT TEMPLATE FUNCTION ---
+    function createPrintableHtml(data) {
+        const symptoms = [
+            { key: 'Trieuchung_5', label: 'Ho khạc đàm > 2 tuần' }, { key: 'Trieuchung_6', label: 'Sốt' },
+            { key: 'Trieuchung_7', label: 'Chán ăn, sút cân' }, { key: 'Trieuchung_8', label: 'Mệt mỏi, ra mồ hôi trộm' },
+            { key: 'Trieuchung_1', label: 'Ho ra máu' }, { key: 'Trieuchung_2', label: 'Khó thở' },
+            { key: 'Trieuchung_3', label: 'Đau ngực' }, { key: 'Trieuchung_4', label: 'Ran ẩm, nổ ở phổi' }
+        ].filter(s => data[s.key] === 1).map(s => s.label).join(', ') || 'Không có';
+        
+        const xrayLesions = [
+            { key: 'XQ_1', label: 'Thâm nhiễm, đông đặc' }, { key: 'XQ_2', label: 'Hang' },
+            { key: 'XQ_3', label: 'Nốt' }, { key: 'XQ_4', label: 'Nốt dạng kê' },
+            { key: 'XQ_5', label: 'Xẹp phổi' }, { key: 'XQ_6', label: 'Tràn dịch màng phổi' }
+        ].filter(x => data[x.key] === 1).map(x => x.label).join(', ') || 'Không có';
+
+        return `
+        <!DOCTYPE html>
+        <html lang="vi">
+        <head>
+            <title>In Phiếu ${data.Maphieu}</title>
+            <style>
+                body { font-family: 'Times New Roman', Times, serif; color: #000; font-size: 13pt; margin: 0; }
+                .page { width: 180mm; margin: auto; padding: 10mm; }
+                .header { text-align: center; margin-bottom: 20px; }
+                .header h2 { margin:0; font-size: 16pt; }
+                .header p { margin: 5px 0; font-size: 12pt; font-style: italic; }
+                .header .form-id { text-align: right; font-weight: bold; margin: 10px 0; }
+                h3 { font-size: 14pt; border-bottom: 1px solid #000; padding-bottom: 3px; margin-top: 20px; }
+                p { margin: 8px 0; }
+                strong { font-weight: bold; }
+            </style>
+        </head>
+        <body>
+            <div class="page">
+                <div class="header">
+                    <h2>PHIẾU ĐIỀU TRA NGHIÊN CỨU</h2>
+                    <p>Đánh giá nồng độ CRP ở bệnh nhân lao phổi điều trị nội trú tại khoa Lao phổi – Bệnh phổi, Bệnh viện Phổi thành phố Huế năm 2025</p>
+                    <p class="form-id">Mã số phiếu: ${data.Maphieu}</p>
+                </div>
+                <h3>I. Thông tin hành chính</h3>
+                <p><strong>1. Họ và tên bệnh nhân:</strong> ${data.Hoten}</p>
+                <p><strong>2. Mã bệnh án:</strong> ${data.Mabenhan}</p>
+                <p><strong>3. Tuổi:</strong> ${data.Tuoi}</p>
+                <p><strong>4. Giới tính:</strong> ${DECODERS.Gioitinh[data.Gioitinh] || 'N/A'}</p>
+                <h3>II. Chẩn đoán và Triệu chứng lâm sàng</h3>
+                <p><strong>5. Chẩn đoán:</strong> ${DECODERS.Chandoan[data.Chandoan] || 'N/A'}</p>
+                <p><strong>6. Triệu chứng lâm sàng:</strong> ${symptoms}</p>
+                <h3>III. Kết quả xét nghiệm</h3>
+                <p><strong>7. Nồng độ CRP:</strong> ${data.CRP} mg/L</p>
+                <p><strong>8. Số lượng bạch cầu (WBC):</strong> ${data.WBC} x10⁹/L</p>
+                <p><strong>9. Bạch cầu trung tính (NEU):</strong> ${data.NEU} x10⁹/L</p>
+                <p><strong>10. Bạch cầu lympho (LYM):</strong> ${data.LYM} x10⁹/L</p>
+                <p><strong>11. Kết quả AFB đàm:</strong> ${DECODERS.AFB[data.AFB] || 'N/A'}</p>
+                <p><strong>12. Kết quả Xpert MTB/RIF:</strong> ${DECODERS.MTB[data.MTB] || 'N/A'}</p>
+                <h3>IV. Chẩn đoán hình ảnh (X-quang)</h3>
+                <p><strong>13. Hình ảnh tổn thương:</strong> ${xrayLesions}</p>
+                <p><strong>14. Mức độ tổn thương:</strong> ${DECODERS.Mucdo[data.Mucdo] || 'N/A'}</p>
+                <br><br>
+                <p style="text-align: right;">Ngày nhập phiếu: ${new Date(data.entryTimestamp).toLocaleString('vi-VN')}</p>
+            </div>
+        </body>
+        </html>`;
+    }
+</script>
+
+</body>
+</html>
